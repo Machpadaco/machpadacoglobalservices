@@ -2,8 +2,6 @@ import { useState } from "react";
 import ModuleCard from "./components/ModuleCard";
 import type { CourseModule } from "./types/course";
 
-const courseTitle: string = "Software Development Training";
-
 const initialModules: CourseModule[] = [
   {
     id: 1,
@@ -51,11 +49,15 @@ function App() {
     (module: CourseModule) => module.status === "completed"
   ).length;
 
+  const progressPercent: number =
+    modules.length === 0 ? 0 : Math.round((completedCount / modules.length) * 100);
+
   function handleStart(moduleId: number): void {
     const found: CourseModule | undefined = modules.find(
       (module: CourseModule) => module.id === moduleId
     );
     setSelectedModule(found ?? null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleComplete(): void {
@@ -73,32 +75,102 @@ function App() {
 
     setModules(updatedModules);
     setSelectedModule(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   if (selectedModule !== null) {
     return (
-      <main style={{ maxWidth: "900px", margin: "0 auto", padding: "24px", fontFamily: "Arial, sans-serif", textAlign: "left" }}>
-        <button onClick={() => setSelectedModule(null)}>Back to Modules</button>
-        <h1>{selectedModule.title}</h1>
-        <p>{selectedModule.description}</p>
-        <h2>Lesson Content</h2>
-        <p>{selectedModule.content}</p>
-        <h2>Exercise</h2>
-        <p>{selectedModule.exercise}</p>
-        <button onClick={handleComplete}>Mark Module {selectedModule.id} Complete</button>
-      </main>
+      <>
+        <section className="course-hero">
+          <div className="container">
+            <p className="section-label">Premium Training</p>
+            <h1>{selectedModule.title}</h1>
+            <p>{selectedModule.description}</p>
+          </div>
+        </section>
+
+        <section className="course-content">
+          <div className="container">
+            <article className="course-module">
+              <h2>Lesson Content</h2>
+              <p>{selectedModule.content}</p>
+              <h2>Exercise</h2>
+              <p>{selectedModule.exercise}</p>
+              <div className="learn-lesson-actions">
+                <button className="course-button" onClick={() => setSelectedModule(null)}>
+                  Back to Modules
+                </button>
+                <button className="course-button" onClick={handleComplete}>
+                  Mark Module {selectedModule.id} Complete
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </>
     );
   }
 
   return (
-    <main style={{ maxWidth: "900px", margin: "0 auto", padding: "24px", fontFamily: "Arial, sans-serif" }}>
-      <h1>{courseTitle}</h1>
-      <p>Course Materials: {completedCount} of {modules.length} modules completed</p>
+    <>
+      <section className="course-hero">
+        <div className="container">
+          <p className="section-label">Premium Training</p>
+          <h1>Software &amp; Web Development</h1>
+          <p>
+            Build real websites and web applications step by step, from HTML and CSS
+            to JavaScript, React, Node.js, and databases.
+          </p>
+        </div>
+      </section>
 
-      {modules.map((module: CourseModule) => (
-        <ModuleCard key={module.id} module={module} onStart={handleStart} />
-      ))}
-    </main>
+      <section className="course-content">
+        <div className="container">
+          <div className="course-introduction">
+            <p className="section-label">Course Materials</p>
+            <h2>Your Learning Path</h2>
+            <p>
+              Complete each module and its exercise to unlock the next module.
+              Your progress is saved as you learn.
+            </p>
+          </div>
+
+          <div className="learn-progress">
+            <strong>
+              {completedCount} of {modules.length} modules completed ({progressPercent}%)
+            </strong>
+            <div className="learn-progress-track">
+              <div
+                className="learn-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {modules.map((module: CourseModule) => (
+            <ModuleCard key={module.id} module={module} onStart={handleStart} />
+          ))}
+
+          <section className="course-assignments">
+            <p className="section-label">Assignments &amp; Projects</p>
+            <h2>Build As You Learn</h2>
+            <p>
+              Each module includes a practical exercise. Complete them in order
+              and keep your work for your portfolio.
+            </p>
+          </section>
+
+          <section className="course-support">
+            <p className="section-label">Student Support</p>
+            <h2>Need Help With Your Training?</h2>
+            <p>
+              Contact Machpadaco support if you are stuck on a lesson or exercise.
+              Include your module number so we can help you faster.
+            </p>
+          </section>
+        </div>
+      </section>
+    </>
   );
 }
 
