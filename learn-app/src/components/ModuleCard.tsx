@@ -7,27 +7,28 @@ type ModuleCardProps = {
 
 function ModuleCard({ module, onStart }: ModuleCardProps) {
   const isLocked: boolean = module.status === "locked";
+  const isCompleted: boolean = module.status === "completed";
 
   return (
-    <section
-      style={{
-        border: "1px solid #dbe3ef",
-        borderRadius: "12px",
-        padding: "20px",
-        marginBottom: "16px",
-        background: "#ffffff",
-        opacity: isLocked ? 0.65 : 1,
-      }}
-    >
+    <article className={`course-module${isLocked ? " learn-module-locked" : ""}`}>
+      <p className="learn-module-meta">
+        {module.isFree ? "Free preview" : "Premium module"} |{" "}
+        {isCompleted ? "Completed" : isLocked ? "Locked" : "Available"}
+      </p>
       <h2>{module.title}</h2>
       <p>{module.description}</p>
-      <p>
-        {module.isFree ? "Free preview" : "Premium module"} | Status: {module.status}
-      </p>
-      <button disabled={isLocked} onClick={() => onStart(module.id)}>
-        {isLocked ? `Module ${module.id} Locked` : `Start Module ${module.id}`}
+      <button
+        className="course-button"
+        disabled={isLocked}
+        onClick={() => onStart(module.id)}
+      >
+        {isLocked
+          ? `Module ${module.id} Locked`
+          : isCompleted
+            ? `Review Module ${module.id}`
+            : `Start Module ${module.id}`}
       </button>
-    </section>
+    </article>
   );
 }
 

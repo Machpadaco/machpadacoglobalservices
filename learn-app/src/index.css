@@ -15,4 +15,46 @@
 
 #learn-root button:disabled {
   cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.learn-module-locked {
+  opacity: 0.65;
+}
+
+.learn-module-meta {
+  margin: 0 0 10px !important;
+  color: #0f6b78 !important;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.learn-progress {
+  max-width: 800px;
+  margin: 0 auto 35px;
+  text-align: center;
+}
+
+.learn-progress-track {
+  height: 12px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: #dbe7ef;
+  border-radius: 999px;
+}
+
+.learn-progress-fill {
+  height: 100%;
+  background: #f47b20;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.learn-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 25px 0;
 }
