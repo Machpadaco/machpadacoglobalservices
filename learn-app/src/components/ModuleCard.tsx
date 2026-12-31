@@ -12,21 +12,13 @@ function ModuleCard({ module, onStart }: ModuleCardProps) {
   return (
     <article className={`course-module${isLocked ? " learn-module-locked" : ""}`}>
       <p className="learn-module-meta">
-        {module.isFree ? "Free preview" : "Premium module"} |{" "}
+        {module.isFree ? "Free preview" : "Premium module"} | {module.lessons.length} lesson(s) |{" "}
         {isCompleted ? "Completed" : isLocked ? "Locked" : "Available"}
       </p>
       <h2>{module.title}</h2>
       <p>{module.description}</p>
-      <button
-        className="course-button"
-        disabled={isLocked}
-        onClick={() => onStart(module.id)}
-      >
-        {isLocked
-          ? `Module ${module.id} Locked`
-          : isCompleted
-            ? `Review Module ${module.id}`
-            : `Start Module ${module.id}`}
+      <button className="course-button" disabled={isLocked} onClick={() => onStart(module.id)}>
+        {isLocked ? `Module ${module.id} Locked` : isCompleted ? `Review Module ${module.id}` : `Start Module ${module.id}`}
       </button>
     </article>
   );
