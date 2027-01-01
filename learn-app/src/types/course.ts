@@ -2,6 +2,7 @@ export type Status = "locked" | "available" | "completed";
 
 export type Lesson = {
   id: number;
+  position: number;
   title: string;
   duration: string;
   videoProvider: "youtube" | "bunny" | null;
@@ -15,11 +16,11 @@ export type QuizQuestion = {
   id: number;
   question: string;
   options: string[];
-  correctIndex: number;
 };
 
 export type CourseModule = {
   id: number;
+  position: number;
   title: string;
   description: string;
   isFree: boolean;
@@ -30,4 +31,11 @@ export type CourseModule = {
   assignmentTitle: string;
   assignmentPrompt: string;
   assignmentSubmitted: boolean;
+};
+
+export type DiscussionPost = {
+  id: number;
+  author: string;
+  message: string;
+  createdAt: string;
 };

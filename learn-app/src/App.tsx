@@ -1,22 +1,29 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ModuleCard from "./components/ModuleCard";
 import YouTubePlayer from "./components/YouTubePlayer";
-import { initialModules } from "./data/courseData";
-import type { CourseModule, Lesson } from "./types/course";
+import {
+  completeLesson,
+  fetchCourseModules,
+  fetchDiscussions,
+  postDiscussion,
+  submitAssignment,
+  submitQuiz,
+} from "./api/learnApi";
+import type { CourseModule, DiscussionPost, Lesson } from "./types/course";
 
 type Tab = "slides" | "notes" | "discussion" | "quiz" | "assignment";
 
-type DiscussionPost = {
-  id: number;
-  lessonKey: string;
-  author: string;
-  message: string;
-};
+function getCourseSlug(): string {
+  const root: HTMLElement | null = document.getElementById("learn-root");
+  return root?.dataset.course ?? "software-development";
+}
 
 function App() {
-  const [modules, setModules] = useState<CourseModule[]>(initialModules);
+  const [modules, setModules] = useState<CourseModule[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
   const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
-  const [selectedLessonId, setSelectedLessonId] = useState<number>(1);
+  const [selectedLessonId, setSelectedLessonId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("slides");
   const [slideIndex, setSlideIndex] = useState<number>(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
@@ -24,6 +31,24 @@ function App() {
   const [assignmentText, setAssignmentText] = useState<string>("");
   const [discussionText, setDiscussionText] = useState<string>("");
   const [discussions, setDiscussions] = useState<DiscussionPost[]>([]);
+  const [saving, setSaving] = useState<boolean>(false);
+
+  const loadCourse = useCallback(async (): Promise<void> => {
+    const loadedModules: CourseModule[] = await fetchCourseModules(getCourseSlug());
+    setModules(loadedModules);
+  }, []);
+
+  useEffect(() => {
+    loadCourse()
+      .catch((loadError: unknown) => {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Failed to load course materials."
+        );
+      })
+      .finally(() => setLoading(false));
+  }, [loadCourse]);
 
   const selectedModule: CourseModule | undefined = modules.find(
     (module: CourseModule) => module.id === selectedModuleId
@@ -33,6 +58,17 @@ function App() {
     (lesson: Lesson) => lesson.id === selectedLessonId
   );
 
+  useEffect(() => {
+    if (!selectedLesson) {
+      setDiscussions([]);
+      return;
+    }
+
+    fetchDiscussions(selectedLesson.id)
+      .then(setDiscussions)
+      .catch(() => setDiscussions([]));
+  }, [selectedLesson?.id]);
+
   const completedModules: number = modules.filter(
     (module: CourseModule) => module.status === "completed"
   ).length;
@@ -40,142 +76,126 @@ function App() {
   const progressPercent: number =
     modules.length === 0 ? 0 : Math.round((completedModules / modules.length) * 100);
 
-  function checkUnlock(updated: CourseModule[]): CourseModule[] {
-    const unlocked: CourseModule[] = updated.map(
-      (module: CourseModule, index: number): CourseModule => {
-        const previous: CourseModule | undefined = updated[index - 1];
-        const previousDone: boolean =
-          previous !== undefined &&
-          previous.lessons.every((lesson: Lesson) => lesson.status === "completed") &&
-          previous.quizPassed &&
-          previous.assignmentSubmitted;
-
-        if (index > 0 && previousDone && module.status === "locked") {
-          const lessons: Lesson[] = module.lessons.map(
-            (lesson: Lesson, lessonIndex: number): Lesson =>
-              lessonIndex === 0 && lesson.status === "locked"
-                ? { ...lesson, status: "available" }
-                : lesson
-          );
-
-          return { ...module, status: "available", lessons };
-        }
-
-        return module;
-      }
-    );
-
-    const completed: CourseModule[] = unlocked.map(
-      (module: CourseModule): CourseModule => {
-        const done: boolean =
-          module.lessons.length > 0 &&
-          module.lessons.every((lesson: Lesson) => lesson.status === "completed") &&
-          module.quizPassed &&
-          module.assignmentSubmitted;
-
-        return done ? { ...module, status: "completed" } : module;
-      }
-    );
-
-    return completed;
-  }
-
   function handleStart(moduleId: number): void {
+    const module: CourseModule | undefined = modules.find(
+      (item: CourseModule) => item.id === moduleId
+    );
+
     setSelectedModuleId(moduleId);
-    setSelectedLessonId(1);
+    setSelectedLessonId(module?.lessons[0]?.id ?? null);
     setActiveTab("slides");
     setSlideIndex(0);
+    setQuizResult("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleCompleteLesson(): void {
-    if (!selectedModule || !selectedLesson) return;
+  async function handleCompleteLesson(): Promise<void> {
+    if (!selectedLesson || saving) return;
 
-    const updated: CourseModule[] = modules.map((module: CourseModule): CourseModule => {
-      if (module.id !== selectedModule.id) return module;
-
-      const lessons: Lesson[] = module.lessons.map((lesson: Lesson): Lesson => {
-        if (lesson.id === selectedLesson.id) {
-          return { ...lesson, status: "completed" };
-        }
-        if (lesson.id === selectedLesson.id + 1 && lesson.status === "locked") {
-          return { ...lesson, status: "available" };
-        }
-        return lesson;
-      });
-
-      return { ...module, lessons };
-    });
-
-    setModules(checkUnlock(updated));
+    try {
+      setSaving(true);
+      await completeLesson(selectedLesson.id);
+      await loadCourse();
+    } catch (saveError: unknown) {
+      alert(saveError instanceof Error ? saveError.message : "Failed to save progress");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleSubmitQuiz(): void {
-    if (!selectedModule || selectedModule.quiz.length === 0) return;
+  async function handleSubmitQuiz(): Promise<void> {
+    if (!selectedModule || saving) return;
 
-    const correct: number = selectedModule.quiz.filter(
-      (question) => quizAnswers[question.id] === question.correctIndex
-    ).length;
+    try {
+      setSaving(true);
+      const result: { score: number; passed: boolean } = await submitQuiz(
+        selectedModule.id,
+        quizAnswers
+      );
 
-    const score: number = Math.round((correct / selectedModule.quiz.length) * 100);
-    const passed: boolean = score >= 70;
+      setQuizResult(
+        result.passed
+          ? `Passed: ${result.score}%. Well done.`
+          : `Score: ${result.score}%. You need 70% to pass. Review lessons and retake.`
+      );
 
-    setQuizResult(
-      passed
-        ? `Passed: ${score}%. Well done.`
-        : `Score: ${score}%. You need 70% to pass. Review lessons and retake.`
-    );
-
-    if (!passed) return;
-
-    const updated: CourseModule[] = modules.map((module: CourseModule): CourseModule =>
-      module.id === selectedModule.id ? { ...module, quizPassed: true } : module
-    );
-
-    setModules(checkUnlock(updated));
+      await loadCourse();
+    } catch (saveError: unknown) {
+      alert(saveError instanceof Error ? saveError.message : "Failed to submit quiz");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleSubmitAssignment(): void {
-    if (!selectedModule) return;
+  async function handleSubmitAssignment(): Promise<void> {
+    if (!selectedModule || saving) return;
 
     if (assignmentText.trim().length < 50) {
       alert("Assignment is too short. Write at least 50 characters.");
       return;
     }
 
-    const updated: CourseModule[] = modules.map((module: CourseModule): CourseModule =>
-      module.id === selectedModule.id
-        ? { ...module, assignmentSubmitted: true }
-        : module
-    );
+    try {
+      setSaving(true);
+      await submitAssignment(selectedModule.id, assignmentText.trim());
+      await loadCourse();
+      alert(
+        "Assignment submitted. Next module unlocks automatically when lessons and quiz are also complete."
+      );
+    } catch (saveError: unknown) {
+      alert(
+        saveError instanceof Error ? saveError.message : "Failed to submit assignment"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
-    setModules(checkUnlock(updated));
-    alert(
-      "Assignment submitted. Next module unlocks automatically when lessons and quiz are also complete."
+  async function handlePostDiscussion(): Promise<void> {
+    if (!selectedLesson || discussionText.trim() === "" || saving) return;
+
+    try {
+      setSaving(true);
+      const post: DiscussionPost = await postDiscussion(
+        selectedLesson.id,
+        discussionText.trim()
+      );
+      setDiscussions([...discussions, post]);
+      setDiscussionText("");
+    } catch (saveError: unknown) {
+      alert(
+        saveError instanceof Error ? saveError.message : "Failed to post discussion"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <section className="course-content">
+        <div className="container">
+          <p>Loading course materials...</p>
+        </div>
+      </section>
     );
   }
 
-  function handlePostDiscussion(): void {
-    if (!selectedModule || !selectedLesson || discussionText.trim() === "") return;
-
-    const post: DiscussionPost = {
-      id: Date.now(),
-      lessonKey: `${selectedModule.id}-${selectedLesson.id}`,
-      author: "You",
-      message: discussionText.trim(),
-    };
-
-    setDiscussions([...discussions, post]);
-    setDiscussionText("");
+  if (error !== "") {
+    return (
+      <section className="course-content">
+        <div className="container">
+          <div className="course-access-denied">
+            <h2>Course Materials Could Not Load</h2>
+            <p>{error}</p>
+            <p>Please refresh the page. If it continues, contact Machpadaco support.</p>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   if (selectedModule && selectedLesson) {
-    const lessonKey: string = `${selectedModule.id}-${selectedLesson.id}`;
-
-    const lessonDiscussions: DiscussionPost[] = discussions.filter(
-      (post: DiscussionPost) => post.lessonKey === lessonKey
-    );
-
     return (
       <section className="course-content">
         <div className="container learn-layout">
@@ -256,7 +276,7 @@ function App() {
                       : tab === "notes"
                         ? "Notes"
                         : tab === "discussion"
-                          ? `Discussion (${lessonDiscussions.length})`
+                          ? `Discussion (${discussions.length})`
                           : tab === "quiz"
                             ? `Quiz ${selectedModule.quizPassed ? "✓" : ""}`
                             : `Assignment ${
@@ -298,9 +318,7 @@ function App() {
                       </button>
                       <button
                         className="course-button"
-                        disabled={
-                          slideIndex === selectedLesson.slides.length - 1
-                        }
+                        disabled={slideIndex === selectedLesson.slides.length - 1}
                         onClick={() => setSlideIndex(slideIndex + 1)}
                       >
                         Next Slide
@@ -322,11 +340,11 @@ function App() {
               <div className="learn-panel">
                 <h2>Lesson Discussion</h2>
 
-                {lessonDiscussions.length === 0 && (
+                {discussions.length === 0 && (
                   <p>No questions yet. Ask the first question for this lesson.</p>
                 )}
 
-                {lessonDiscussions.map((post: DiscussionPost) => (
+                {discussions.map((post: DiscussionPost) => (
                   <div key={post.id} className="learn-discussion-post">
                     <strong>{post.author}</strong>
                     <p>{post.message}</p>
@@ -340,7 +358,11 @@ function App() {
                   placeholder="Ask a question about this lesson..."
                 />
 
-                <button className="course-button" onClick={handlePostDiscussion}>
+                <button
+                  className="course-button"
+                  disabled={saving}
+                  onClick={handlePostDiscussion}
+                >
                   Post Question
                 </button>
               </div>
@@ -358,29 +380,31 @@ function App() {
                       <strong>{question.question}</strong>
                     </p>
 
-                    {question.options.map(
-                      (option: string, optionIndex: number) => (
-                        <label key={optionIndex} className="learn-quiz-option">
-                          <input
-                            type="radio"
-                            name={`question-${question.id}`}
-                            checked={quizAnswers[question.id] === optionIndex}
-                            onChange={() =>
-                              setQuizAnswers({
-                                ...quizAnswers,
-                                [question.id]: optionIndex,
-                              })
-                            }
-                          />
-                          {option}
-                        </label>
-                      )
-                    )}
+                    {question.options.map((option: string, optionIndex: number) => (
+                      <label key={optionIndex} className="learn-quiz-option">
+                        <input
+                          type="radio"
+                          name={`question-${question.id}`}
+                          checked={quizAnswers[question.id] === optionIndex}
+                          onChange={() =>
+                            setQuizAnswers({
+                              ...quizAnswers,
+                              [question.id]: optionIndex,
+                            })
+                          }
+                        />
+                        {option}
+                      </label>
+                    ))}
                   </div>
                 ))}
 
                 {selectedModule.quiz.length > 0 && (
-                  <button className="course-button" onClick={handleSubmitQuiz}>
+                  <button
+                    className="course-button"
+                    disabled={saving}
+                    onClick={handleSubmitQuiz}
+                  >
                     Submit Quiz
                   </button>
                 )}
@@ -388,6 +412,12 @@ function App() {
                 {quizResult !== "" && (
                   <p>
                     <strong>{quizResult}</strong>
+                  </p>
+                )}
+
+                {selectedModule.quizPassed && quizResult === "" && (
+                  <p>
+                    <strong>✓ Quiz already passed.</strong>
                   </p>
                 )}
               </div>
@@ -412,6 +442,7 @@ function App() {
                     />
                     <button
                       className="course-button"
+                      disabled={saving}
                       onClick={handleSubmitAssignment}
                     >
                       Submit Assignment
@@ -424,7 +455,7 @@ function App() {
             <div className="learn-lesson-actions">
               <button
                 className="course-button"
-                disabled={selectedLesson.status === "completed"}
+                disabled={selectedLesson.status === "completed" || saving}
                 onClick={handleCompleteLesson}
               >
                 {selectedLesson.status === "completed"

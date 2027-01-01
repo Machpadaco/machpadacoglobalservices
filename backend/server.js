@@ -550,6 +550,12 @@ const enrollmentRoutes =
     require("./routes/enrollmentRoutes");
 
 // ==============================
+// LEARN ROUTES (POSTGRESQL)
+// ==============================
+const learnRoutes =
+    require("./routes/learnRoutes");
+
+// ==============================
 // API ROUTES
 // ==============================
 app.use(
@@ -593,6 +599,14 @@ app.use(
 app.use(
     "/api/enrollments",
     enrollmentRoutes
+);
+
+// ==============================
+// LEARN API
+// ==============================
+app.use(
+    "/api/learn",
+    learnRoutes
 );
 
 // ==============================

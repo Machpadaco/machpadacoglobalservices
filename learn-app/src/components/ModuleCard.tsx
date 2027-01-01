@@ -1,4 +1,4 @@
-import type { CourseModule } from "../types/course";
+import type { CourseModule, Lesson } from "../types/course";
 
 type ModuleCardProps = {
   module: CourseModule;
@@ -6,19 +6,73 @@ type ModuleCardProps = {
 };
 
 function ModuleCard({ module, onStart }: ModuleCardProps) {
-  const isLocked: boolean = module.status === "locked";
-  const isCompleted: boolean = module.status === "completed";
+  const completedLessons: number = module.lessons.filter(
+    (lesson: Lesson) => lesson.status === "completed"
+  ).length;
+
+  const totalLessons: number = module.lessons.length;
+
+  const buttonText: string =
+    module.status === "completed"
+      ? `Review Module ${module.position}`
+      : module.status === "locked"
+        ? `Module ${module.position} Locked`
+        : completedLessons > 0
+          ? `Continue Module ${module.position}`
+          : `Start Module ${module.position}`;
 
   return (
-    <article className={`course-module${isLocked ? " learn-module-locked" : ""}`}>
-      <p className="learn-module-meta">
-        {module.isFree ? "Free preview" : "Premium module"} | {module.lessons.length} lesson(s) |{" "}
-        {isCompleted ? "Completed" : isLocked ? "Locked" : "Available"}
-      </p>
-      <h2>{module.title}</h2>
+    <article className="course-module">
+      <div className="course-module-header">
+        <div>
+          <p className="section-label">
+            Module {module.position}
+            {module.isFree ? " · Free" : ""}
+          </p>
+
+          <h3>{module.title}</h3>
+        </div>
+
+        <span className={`learn-status learn-status-${module.status}`}>
+          {module.status === "completed"
+            ? "✓ Completed"
+            : module.status === "locked"
+              ? "🔒 Locked"
+              : "▶ Available"}
+        </span>
+      </div>
+
       <p>{module.description}</p>
-      <button className="course-button" disabled={isLocked} onClick={() => onStart(module.id)}>
-        {isLocked ? `Module ${module.id} Locked` : isCompleted ? `Review Module ${module.id}` : `Start Module ${module.id}`}
+
+      <ul className="learn-module-lessons">
+        {module.lessons.map((lesson: Lesson) => (
+          <li key={lesson.id}>
+            <span>
+              {lesson.status === "completed"
+                ? "✓ "
+                : lesson.status === "locked"
+                  ? "🔒 "
+                  : "▶ "}
+              {lesson.title}
+            </span>
+
+            <span>{lesson.duration}</span>
+          </li>
+        ))}
+      </ul>
+
+      <p>
+        Lessons {completedLessons}/{totalLessons} | Quiz{" "}
+        {module.quizPassed ? "✓ Passed" : "✗ Not passed"} | Assignment{" "}
+        {module.assignmentSubmitted ? "✓ Submitted" : "✗ Not submitted"}
+      </p>
+
+      <button
+        className="course-button"
+        disabled={module.status === "locked"}
+        onClick={() => onStart(module.id)}
+      >
+        {buttonText}
       </button>
     </article>
   );
