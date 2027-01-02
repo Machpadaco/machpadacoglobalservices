@@ -50,7 +50,7 @@ export const module1IntroductionSlides: SlideCard[] = [
     title: "Software Is Everywhere",
     body: "Software runs on computers, smartphones, and websites, and it is built into smart appliances.",
     bullets: [
-      "System Software: 【entity-Windows¦canonical_name=Windows】, macOS, Linux",
+      "System Software: Windows, macOS, Linux",
       "Application Software: Microsoft Word, web browsers",
     ],
   },
@@ -58,7 +58,7 @@ export const module1IntroductionSlides: SlideCard[] = [
     kind: "content",
     title: "More Types of Software",
     bullets: [
-      "Mobile Applications: 【entity-WhatsApp¦canonical_name=WhatsApp】, 【entity-Instagram¦canonical_name=Instagram】",
+      "Mobile Applications: WhatsApp, Instagram",
       "Web Applications: Online shopping websites, Google Docs",
       "Embedded Software: Televisions, washing machines, ATMs",
     ],
