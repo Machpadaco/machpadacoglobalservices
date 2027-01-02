@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import ModuleCard from "./components/ModuleCard";
 import YouTubePlayer from "./components/YouTubePlayer";
+import LessonSlides from "./components/LessonSlides";
 import {
   completeLesson,
   fetchCourseModules,
@@ -289,43 +290,11 @@ function App() {
 
             {activeTab === "slides" && (
               <div className="learn-panel">
-                {selectedLesson.slides.length === 0 ? (
-                  <>
-                    <h2>Presentation Slides</h2>
-                    <div className="learn-slide-placeholder">
-                      Slide {slideIndex + 1}: Slides for this video will appear here
-                      as images. Student views them inside Machpadaco, no PDF
-                      download.
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <img
-                      className="learn-slide-image"
-                      src={selectedLesson.slides[slideIndex]}
-                      alt={`Slide ${slideIndex + 1}`}
-                    />
-                    <p>
-                      Slide {slideIndex + 1} of {selectedLesson.slides.length}
-                    </p>
-                    <div className="learn-lesson-actions">
-                      <button
-                        className="course-button"
-                        disabled={slideIndex === 0}
-                        onClick={() => setSlideIndex(slideIndex - 1)}
-                      >
-                        Previous Slide
-                      </button>
-                      <button
-                        className="course-button"
-                        disabled={slideIndex === selectedLesson.slides.length - 1}
-                        onClick={() => setSlideIndex(slideIndex + 1)}
-                      >
-                        Next Slide
-                      </button>
-                    </div>
-                  </>
-                )}
+                <LessonSlides
+                  key={selectedLesson.id}
+                  lessonTitle={selectedLesson.title}
+                  videoId={selectedLesson.videoId}
+                />
               </div>
             )}
 
