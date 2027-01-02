@@ -26,7 +26,6 @@ function App() {
   const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("slides");
-  const [slideIndex, setSlideIndex] = useState<number>(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizResult, setQuizResult] = useState<string>("");
   const [assignmentText, setAssignmentText] = useState<string>("");
@@ -85,7 +84,6 @@ function App() {
     setSelectedModuleId(moduleId);
     setSelectedLessonId(module?.lessons[0]?.id ?? null);
     setActiveTab("slides");
-    setSlideIndex(0);
     setQuizResult("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -240,8 +238,7 @@ function App() {
                       disabled={lesson.status === "locked"}
                       onClick={() => {
                         setSelectedLessonId(lesson.id);
-                        setSlideIndex(0);
-                      }}
+                                          }}
                     >
                       {lesson.status === "completed"
                         ? "✓ "
