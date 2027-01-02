@@ -157,7 +157,7 @@ export const module1IntroductionSlides: SlideCard[] = [
 ];
 
 export function getSlideDeck(videoId: string | null, lessonTitle: string): SlideCard[] | null {
-  if (videoId === "o-I6mAxvQSU" || lessonTitle.toLowerCase().includes("introduction to software")) {
+  if (videoId === "o-I6mAxvQSU" || (lessonTitle.toLowerCase().includes("introduction to software") || lessonTitle.toLowerCase().includes("what is software development"))) {
     return module1IntroductionSlides;
   }
   return null;
